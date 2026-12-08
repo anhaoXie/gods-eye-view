@@ -147,6 +147,11 @@ export function formatDateTime(value, options) {
  * @returns {string} Empty when the value is not finite.
  */
 export function formatNumber(value, options) {
+  // Missing data is not zero: Number(null) === 0 and Number('') === 0, so a
+  // metric that never arrived would render as "0" — a number an operator can
+  // read and act on. Keep the documented "empty when not usable" contract.
+  if (value === null || value === undefined) return '';
+  if (typeof value === 'string' && value.trim() === '') return '';
   const number = Number(value);
   if (!Number.isFinite(number)) return '';
   const shape = options ?? {};

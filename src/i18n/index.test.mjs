@@ -167,6 +167,13 @@ test('numbers follow the locale grouping and decimal marks', () => {
     assert.match(formatNumber(1234567.5), /,\d$/);
   });
   assert.equal(formatNumber('not a number'), '');
+  // Missing data is not zero. Number(null) and Number('') are both 0, so a
+  // metric that never arrived would render as "0" — a number an operator can
+  // read and act on. The documented contract is "empty when not usable".
+  assert.equal(formatNumber(null), '');
+  assert.equal(formatNumber(undefined), '');
+  assert.equal(formatNumber(''), '');
+  assert.equal(formatNumber('   '), '');
 });
 
 test('English is the identity locale', () => {
