@@ -131,6 +131,23 @@ test('relative times come from Intl, so every language reads correctly', () => {
   assert.equal(formatRelativeTime(null), '');
 });
 
+test('relative time rounding is symmetric and rolls over units', () => {
+  const now = Date.UTC(2026, 0, 2, 3, 0, 0);
+  withLocale('en', () => {
+    // 90 s = 1.5 min. Math.round(-1.5) is -1 but Math.round(1.5) is 2, so the
+    // past read "1 min. ago" while the future read "in 2 min.".
+    assert.equal(formatRelativeTime(now - 90_000, { now }), '2 min. ago');
+    assert.equal(formatRelativeTime(now + 90_000, { now }), 'in 2 min.');
+    // 3571 s = 59.52 min: rounding minutes first gave "60 min. ago" instead of
+    // rolling over to "1 hr. ago".
+    assert.equal(formatRelativeTime(now - 3_571_000, { now }), '1 hr. ago');
+    assert.equal(formatRelativeTime(now - 3_599_000, { now }), '1 hr. ago');
+    // 86 399 s = 23.999 h -> "yesterday", never "24 hr. ago".
+    assert.equal(formatRelativeTime(now - 86_399_000, { now }), 'yesterday');
+    assert.equal(formatRelativeTime(now + 86_400_000, { now }), 'tomorrow');
+  });
+});
+
 test('absolute stamps are UTC and follow the locale', () => {
   const stamp = Date.UTC(2026, 0, 2, 3, 4, 5);
   // Component options, because Intl rejects dateStyle/timeStyle combined with

@@ -114,13 +114,19 @@ export function formatRelativeTime(value, { now = Date.now() } = {}) {
     (locale) =>
       new Intl.RelativeTimeFormat(locale, { numeric: 'auto', style: 'short' }),
   );
+  const sign = seconds < 0 ? -1 : 1;
   const magnitude = Math.abs(seconds);
   if (magnitude < 60) return relative.format(seconds, 'second');
-  if (magnitude < 3600)
-    return relative.format(Math.round(seconds / 60), 'minute');
-  if (magnitude < 86400)
-    return relative.format(Math.round(seconds / 3600), 'hour');
-  return relative.format(Math.round(seconds / 86400), 'day');
+  // Round the magnitude, then pick the unit from the rounded value.
+  // Math.round is asymmetric on signed values (-1.5 -> -1, 1.5 -> 2), so a past
+  // 90 s read "1 min. ago" while the future said "in 2 min.". And choosing the
+  // unit before rounding turned 3571 s (59.52 min) into "60 min. ago" instead of
+  // rolling over to "1 hr. ago"; 86 399 s likewise read "24 hr. ago".
+  const minutes = Math.round(magnitude / 60);
+  if (minutes < 60) return relative.format(sign * minutes, 'minute');
+  const hours = Math.round(minutes / 60);
+  if (hours < 24) return relative.format(sign * hours, 'hour');
+  return relative.format(sign * Math.round(hours / 24), 'day');
 }
 
 /**
